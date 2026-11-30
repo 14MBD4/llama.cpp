@@ -10,23 +10,28 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Setup MSVC Environment
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Setup CUDA Toolkit
         uses: Jimver/cuda-toolkit@v0.2.21
         with:
           cuda: '12.6.0'
+          method: 'network'
           sub-packages: '["nvcc", "cudart", "cublas", "cublas_dev"]'
+          use-github-cache: false
 
       - name: Configure CMake
-        run: cmake -B build -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_CUDA_ARCHITECTURES=86 -DBUILD_SHARED_LIBS=OFF
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_CUDA_ARCHITECTURES=86 -DBUILD_SHARED_LIBS=OFF
 
       - name: Build Release
-        run: cmake --build build --config Release -j 4
+        run: cmake --build build -j 4
 
       - name: Package Binaries
         run: |
           mkdir dist
-          Copy-Item build\bin\Release\*.exe dist\
-          Copy-Item build\bin\Release\*.dll dist\
+          Copy-Item build\bin\*.exe dist\
+          Copy-Item build\bin\*.dll dist\
           Copy-Item "$env:CUDA_PATH\bin\cudart64_*.dll" dist\
           Copy-Item "$env:CUDA_PATH\bin\cublas64_*.dll" dist\
           Copy-Item "$env:CUDA_PATH\bin\cublasLt64_*.dll" dist\
