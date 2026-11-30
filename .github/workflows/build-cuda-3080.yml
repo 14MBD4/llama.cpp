@@ -1,0 +1,38 @@
+name: Build PrismML CUDA RTX3080
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-cuda:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup CUDA Toolkit
+        uses: Jimver/cuda-toolkit@v0.2.21
+        with:
+          cuda: '12.6.0'
+          sub-packages: '["nvcc", "cudart", "cublas", "cublas_dev"]'
+
+      - name: Configure CMake
+        run: cmake -B build -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_CUDA_ARCHITECTURES=86 -DBUILD_SHARED_LIBS=OFF
+
+      - name: Build Release
+        run: cmake --build build --config Release -j 4
+
+      - name: Package Binaries
+        run: |
+          mkdir dist
+          Copy-Item build\bin\Release\*.exe dist\
+          Copy-Item build\bin\Release\*.dll dist\
+          Copy-Item "$env:CUDA_PATH\bin\cudart64_*.dll" dist\
+          Copy-Item "$env:CUDA_PATH\bin\cublas64_*.dll" dist\
+          Copy-Item "$env:CUDA_PATH\bin\cublasLt64_*.dll" dist\
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-llama-cuda-rtx3080
+          path: dist/
