@@ -22,10 +22,10 @@ jobs:
           use-github-cache: false
 
       - name: Configure CMake
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_CUDA_ARCHITECTURES=86 -DBUILD_SHARED_LIBS=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_CPU=ON -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_CUDA_ARCHITECTURES=86 -DBUILD_SHARED_LIBS=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
 
-      - name: Build Release
-        run: cmake --build build -j 4
+      - name: Build Server and CLI Only
+        run: cmake --build build --target llama-server llama-cli -j 4
 
       - name: Package Binaries
         run: |
