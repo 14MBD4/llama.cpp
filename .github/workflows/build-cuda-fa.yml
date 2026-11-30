@@ -1,0 +1,46 @@
+name: Build PrismML llama.cpp (CUDA + FA_ALL_QUANTS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cuda_arch:
+        description: 'CUDA 算力架构 (75=RTX20, 86=RTX30, 89=RTX40, 120=RTX50)'
+        required: true
+        default: '86'
+
+jobs:
+  build-windows-cuda:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup CUDA Toolkit
+        uses: Jimver/cuda-toolkit@v0.2.21
+        with:
+          cuda: '12.6.0'
+          sub-packages: '["nvcc", "cudart", "cublas", "cublas_dev"]'
+
+      - name: Configure CMake
+        run: |
+          cmake -B build -DGGML_CUDA=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_CUDA_ARCHITECTURES=${{ github.event.inputs.cuda_arch }} -DBUILD_SHARED_LIBS=OFF
+
+      - name: Build Release
+        run: |
+          cmake --build build --config Release -j 4
+
+      - name: Package Binaries
+        run: |
+          mkdir dist
+          Copy-Item build\bin\Release\*.exe dist\
+          Copy-Item build\bin\Release\*.dll dist\
+          $cudaBin = "$env:CUDA_PATH\bin"
+          Copy-Item "$cudaBin\cudart64_*.dll" dist\
+          Copy-Item "$cudaBin\cublas64_*.dll" dist\
+          Copy-Item "$cudaBin\cublasLt64_*.dll" dist\
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-llama-cuda-fa-win64
+          path: dist/
